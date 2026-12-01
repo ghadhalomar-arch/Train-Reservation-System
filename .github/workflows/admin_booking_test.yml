@@ -26,4 +26,4 @@ jobs:
         run: flutter pub get
 
       - name: Run AdminBookingForm functional tests
-        run: flutter test test/confirm_booking_test.dart --reporter expanded
+        run: flutter test Confirm_booking_test.dart --reporter expanded
