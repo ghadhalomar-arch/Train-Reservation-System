@@ -32,7 +32,7 @@ jobs:
           mkdir -p test
           cat << 'EOF' > test/real_book_ticket_test.dart
           import 'package:flutter_test/flutter_test.dart';
-          import 'package:my_flutter_project/screens/book_ticket_screen.dart';
+          import '../lib/screens/book_ticket_screen.dart';
 
           void main() {
             test('Functional Test - Real BookTicketScreen route and widget instantiation', () {
