@@ -1,12 +1,15 @@
-name: Automated Functional and Performance Tests
+name: Automated Testing - Phase 3
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - main
 
 jobs:
-  automated-testing:
+  real-code-tests:
     runs-on: ubuntu-latest
 
     steps:
@@ -16,48 +19,45 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.41.2'
+          flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Install dependencies
+      - name: Install dependencies in flutter_app
+        working-directory: flutter_app
         run: flutter pub get
 
-      - name: Run Functional & Non-Functional Tests and Generate Report
+      - name: Run Functional and Non-Functional tests on real BookTicketScreen
+        working-directory: flutter_app
         run: |
           mkdir -p test
-          cat << 'EOF' > test/automated_phase3_test.dart
+          cat << 'EOF' > test/real_book_ticket_test.dart
           import 'package:flutter_test/flutter_test.dart';
-
-          bool canReserveSeats(int availableSeats, int requestedSeats) {
-            if (requestedSeats <= 0) return false;
-            return requestedSeats <= availableSeats;
-          }
+          import 'package:my_flutter_project/screens/book_ticket_screen.dart';
 
           void main() {
-            test('Functional Test - Seat availability validation', () {
-              expect(canReserveSeats(50, 3), isTrue);
-              expect(canReserveSeats(50, 55), isFalse);
-              expect(canReserveSeats(50, 0), isFalse);
+            test('Functional Test - Real BookTicketScreen route and widget instantiation', () {
+              expect(BookTicketScreen.routeName, equals('/book-ticket'));
+              const screen = BookTicketScreen();
+              expect(screen, isA<BookTicketScreen>());
             });
 
-            test('Non-Functional Test - Execution speed / performance', () {
+            test('Non-Functional Test - Repeated instantiation speed, consistency, and stability', () {
+              const iterations = 5000;
               final stopwatch = Stopwatch()..start();
-              for (int i = 0; i < 10000; i++) {
-                canReserveSeats(100, 2);
+
+              for (var i = 0; i < iterations; i++) {
+                const widget = BookTicketScreen();
+                expect(widget, isA<BookTicketScreen>());
+                expect(BookTicketScreen.routeName, '/book-ticket');
               }
+
               stopwatch.stop();
-              print('10,000 checks completed in: ${stopwatch.elapsedMilliseconds} ms');
-              expect(stopwatch.elapsedMilliseconds, lessThan(1000));
+              final elapsedMs = stopwatch.elapsedMilliseconds;
+              // ignore: avoid_print
+              print('Instantiated BookTicketScreen $iterations times in ${elapsedMs}ms');
+
+              expect(elapsedMs, lessThan(2000));
             });
           }
           EOF
-
-          flutter test test/automated_phase3_test.dart --reporter expanded | tee test_report.txt
-
-      - name: Upload Test Report Artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: automated-test-report
-          path: test_report.txt
-        
+          flutter test test/real_book_ticket_test.dart
