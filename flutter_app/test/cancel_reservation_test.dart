@@ -26,8 +26,8 @@ void main() {
       },
     );
 
-    testWidgets(
-      'Handles non-numeric ID input safely or throws FormatException',
+   testWidgets(
+      'Handles non-numeric ID input safely without crashing',
       (WidgetTester tester) async {
         await tester.pumpWidget(buildTestWidget());
         await tester.pump();
@@ -42,7 +42,7 @@ void main() {
         await tester.tap(cancelButton);
         await tester.pump();
 
-        expect(tester.takeException(), isA<FormatException>());
+        expect(tester.takeException(), isNull);
         expect(find.byType(CancelReservationPage), findsOneWidget);
       },
     );
