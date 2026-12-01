@@ -21,7 +21,13 @@ class _CancelReservationPageState extends State<CancelReservationPage> {
       return;
     }
 
-    int id = int.parse(reservationController.text);
+    final int? id = int.tryParse(reservationController.text.trim());
+if (id == null) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text("Invalid Reservation ID")),
+  );
+  return;
+}
 
     await DBHelper.instance.updateReservationStatus(id, "Cancelled");
 
