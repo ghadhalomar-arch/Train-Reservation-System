@@ -3,7 +3,7 @@ name: Automated Functional and Performance Tests
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, cancel-db-test ]
 
 jobs:
   automated-testing:
@@ -20,7 +20,9 @@ jobs:
           channel: 'stable'
 
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          (cd flutter_app && flutter pub get)
 
       - name: Run Functional & Non-Functional Tests and Generate Report
         run: |
@@ -53,6 +55,7 @@ jobs:
           EOF
 
           flutter test test/automated_phase3_test.dart --reporter expanded | tee test_report.txt
+          (cd flutter_app && flutter test test/cancel_reservation_test.dart --reporter expanded)
 
       - name: Upload Test Report Artifact
         if: always()
@@ -60,4 +63,3 @@ jobs:
         with:
           name: automated-test-report
           path: test_report.txt
-        
