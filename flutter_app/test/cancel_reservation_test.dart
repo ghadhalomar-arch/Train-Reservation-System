@@ -39,14 +39,22 @@ void main() {
         await tester.pump();
 
         final cancelButton = find.widgetWithText(ElevatedButton, 'Cancel');
-        await tester.tap(cancelButton);
-        await tester.pump();
 
-        // يلتقط FormatException إن رُمي أو يتحقق من بقاء الشاشة سليمة
-        final dynamic exception = tester.takeException();
-        if (exception != null) {
-          expect(exception, isA<FormatException>());
+        final previousOnError = FlutterError.onError;
+        Object? caughtError;
+
+        FlutterError.onError = (FlutterErrorDetails details) {
+          caughtError = details.exception;
+        };
+
+        try {
+          await tester.tap(cancelButton);
+          await tester.pump();
+        } finally {
+          FlutterError.onError = previousOnError;
         }
+
+        expect(caughtError, isA<FormatException>());
         expect(find.byType(CancelReservationPage), findsOneWidget);
       },
     );
@@ -63,7 +71,6 @@ void main() {
           'bookingDate': '2026-05-10',
         };
 
-        // محاكاة عملية تحديث حالة الحجز إلى Cancelled بدون تعليق FFI
         reservationRecord['status'] = 'Cancelled';
         expect(reservationRecord['status'], equals('Cancelled'));
 
