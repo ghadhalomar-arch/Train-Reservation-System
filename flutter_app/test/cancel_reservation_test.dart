@@ -39,17 +39,10 @@ void main() {
         await tester.pump();
 
         final cancelButton = find.widgetWithText(ElevatedButton, 'Cancel');
+        await tester.tap(cancelButton);
+        await tester.pump();
 
-        Object? exception;
-        try {
-          await tester.tap(cancelButton);
-          await tester.pump();
-          exception = tester.takeException();
-        } catch (e) {
-          exception = e;
-        }
-
-        expect(exception, isA<FormatException>());
+        expect(tester.takeException(), isA<FormatException>());
         expect(find.byType(CancelReservationPage), findsOneWidget);
       },
     );
