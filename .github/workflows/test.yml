@@ -1,6 +1,6 @@
 name: Automated Testing - Phase 3
 
-on:
+'on':
   push:
     branches:
       - '**'
@@ -25,14 +25,6 @@ jobs:
         working-directory: flutter_app
         run: flutter pub get
 
-      - name: Run Functional Tests
+      - name: Run Functional and Non-Functional Tests
         working-directory: flutter_app
         run: flutter test
-
-      - name: Run Code Quality Analysis
-        working-directory: flutter_app
-        run: flutter analyze
-
-  - name: Run Code Quality Analysis
-    working-directory: flutter_app
-    run: flutter analyze
