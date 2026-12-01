@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import '../lib/database/db_helper.dart';
 import '../lib/screens/Cancel_screen.dart';
 
 void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
   Widget buildTestWidget() {
     return const MaterialApp(
       home: CancelReservationPage(),
     );
   }
 
-  group('Functional Tests - CancelReservationPage', () {
+  group('Functional Tests - CancelReservationPage with DB', () {
     testWidgets(
       'Shows "Enter Reservation ID" when input field is empty',
       (WidgetTester tester) async {
@@ -33,10 +40,34 @@ void main() {
 
         final cancelButton = find.widgetWithText(ElevatedButton, 'Cancel');
         await tester.tap(cancelButton);
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         final dynamic exception = tester.takeException();
         expect(exception, isA<FormatException>());
+      },
+    );
+
+    testWidgets(
+      'Updates reservation status to Cancelled in database',
+      (WidgetTester tester) async {
+        // Ensure reservation 1 starts as Confirmed
+        await DBHelper.instance.updateReservationStatus(1, 'Confirmed');
+        final before = await DBHelper.instance.getReservation(1);
+        expect(before?['status'], equals('Confirmed'));
+
+        await tester.pumpWidget(buildTestWidget());
+
+        final textField = find.byType(TextField);
+        await tester.enterText(textField, '1');
+
+        final cancelButton = find.widgetWithText(ElevatedButton, 'Cancel');
+        await tester.tap(cancelButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Reservation Cancelled'), findsOneWidget);
+
+        final after = await DBHelper.instance.getReservation(1);
+        expect(after?['status'], equals('Cancelled'));
       },
     );
   });
@@ -63,20 +94,14 @@ void main() {
               find.text('Enter Reservation ID').evaluate().isNotEmpty;
           runResults.add(messageShown);
 
-          // Reset widget tree cleanly for the next iteration
           await tester.pumpWidget(const SizedBox.shrink());
         }
 
         stopwatch.stop();
 
-        // 1. Stability: all repeated runs completed without unhandled exceptions
         expect(runResults.length, equals(runs));
         expect(tester.takeException(), isNull);
-
-        // 2. Output consistency: every run produced the exact same expected result
         expect(runResults.every((result) => result == true), isTrue);
-
-        // 3. Performance / Speed: repeated runs finish within an acceptable time budget
         expect(stopwatch.elapsedMilliseconds, lessThan(5000));
       },
     );
