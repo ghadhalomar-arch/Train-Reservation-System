@@ -9,7 +9,7 @@ on:
       - main
 
 jobs:
-  real-code-tests:
+  flutter-tests:
     runs-on: ubuntu-latest
 
     steps:
@@ -19,45 +19,20 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.1'
-          channel: 'stable'
+          channel: stable
 
-      - name: Install dependencies in flutter_app
+      - name: Install dependencies
         working-directory: flutter_app
         run: flutter pub get
 
-      - name: Run Functional and Non-Functional tests on real BookTicketScreen
+      - name: Run Functional Tests
         working-directory: flutter_app
-        run: |
-          mkdir -p test
-          cat << 'EOF' > test/real_book_ticket_test.dart
-          import 'package:flutter_test/flutter_test.dart';
-          import '../lib/screens/book_ticket_screen.dart';
+        run: flutter test
 
-          void main() {
-            test('Functional Test - Real BookTicketScreen route and widget instantiation', () {
-              expect(BookTicketScreen.routeName, equals('/book-ticket'));
-              const screen = BookTicketScreen();
-              expect(screen, isA<BookTicketScreen>());
-            });
+      - name: Run Code Quality Analysis
+        working-directory: flutter_app
+        run: flutter analyze
 
-            test('Non-Functional Test - Repeated instantiation speed, consistency, and stability', () {
-              const iterations = 5000;
-              final stopwatch = Stopwatch()..start();
-
-              for (var i = 0; i < iterations; i++) {
-                const widget = BookTicketScreen();
-                expect(widget, isA<BookTicketScreen>());
-                expect(BookTicketScreen.routeName, '/book-ticket');
-              }
-
-              stopwatch.stop();
-              final elapsedMs = stopwatch.elapsedMilliseconds;
-              // ignore: avoid_print
-              print('Instantiated BookTicketScreen $iterations times in ${elapsedMs}ms');
-
-              expect(elapsedMs, lessThan(2000));
-            });
-          }
-          EOF
-          flutter test test/real_book_ticket_test.dart
+  - name: Run Code Quality Analysis
+    working-directory: flutter_app
+    run: flutter analyze
