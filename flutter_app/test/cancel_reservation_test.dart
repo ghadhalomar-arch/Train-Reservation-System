@@ -40,21 +40,16 @@ void main() {
 
         final cancelButton = find.widgetWithText(ElevatedButton, 'Cancel');
 
-        final previousOnError = FlutterError.onError;
-        Object? caughtError;
-
-        FlutterError.onError = (FlutterErrorDetails details) {
-          caughtError = details.exception;
-        };
-
+        Object? exception;
         try {
           await tester.tap(cancelButton);
           await tester.pump();
-        } finally {
-          FlutterError.onError = previousOnError;
+          exception = tester.takeException();
+        } catch (e) {
+          exception = e;
         }
 
-        expect(caughtError, isA<FormatException>());
+        expect(exception, isA<FormatException>());
         expect(find.byType(CancelReservationPage), findsOneWidget);
       },
     );
