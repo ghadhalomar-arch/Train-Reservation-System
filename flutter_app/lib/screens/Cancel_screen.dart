@@ -1,17 +1,25 @@
+
 import 'package:flutter/material.dart';
 import '../database/db_helper.dart';
 
 class CancelReservationPage extends StatefulWidget {
-  const CancelReservationPage({Key? key}) : super(key: key);
+  const CancelReservationPage({
+    Key? key,
+    this.dbHelper,
+  }) : super(key: key);
 
   static const routeName = '/cancel';
 
+  final DBHelper? dbHelper;
+
   @override
-  State<CancelReservationPage> createState() => _CancelReservationPageState();
+  State<CancelReservationPage> createState() =>
+      _CancelReservationPageState();
 }
 
 class _CancelReservationPageState extends State<CancelReservationPage> {
-  TextEditingController reservationController = TextEditingController();
+  final TextEditingController reservationController =
+      TextEditingController();
 
   Future<void> cancelReservation() async {
     if (reservationController.text.isEmpty) {
@@ -21,21 +29,33 @@ class _CancelReservationPageState extends State<CancelReservationPage> {
       return;
     }
 
-    final int? id = int.tryParse(reservationController.text.trim());
-if (id == null) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text("Invalid Reservation ID")),
-  );
-  return;
-}
+    final int? id =
+        int.tryParse(reservationController.text.trim());
 
-    await DBHelper.instance.updateReservationStatus(id, "Cancelled");
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Invalid Reservation ID")),
+      );
+      return;
+    }
+
+    final dbHelper = widget.dbHelper ?? DBHelper.instance;
+
+    await dbHelper.updateReservationStatus(id, "Cancelled");
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text("Reservation Cancelled")),
     );
 
     reservationController.clear();
+  }
+
+  @override
+  void dispose() {
+    reservationController.dispose();
+    super.dispose();
   }
 
   @override
