@@ -36,3 +36,14 @@ jobs:
         with:
           name: automated-test-report
           path: test_report.txt
+
+      - name: Build Android APK
+        run: |
+          cd flutter_app
+          flutter build apk --release
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: train-reservation-android-apk
+          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
