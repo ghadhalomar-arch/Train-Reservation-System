@@ -3,7 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
 class DBHelper {
-  DBHelper._();
+  DBHelper._() : _testDatabasePath = null;
 
   // The database used by the actual application.
   static final DBHelper instance = DBHelper._();
