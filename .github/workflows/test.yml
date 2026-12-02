@@ -1,3 +1,4 @@
+
 name: Automated Functional and Performance Tests
 
 on:
@@ -24,38 +25,10 @@ jobs:
           flutter pub get
           (cd flutter_app && flutter pub get)
 
-      - name: Run Functional & Non-Functional Tests and Generate Report
+      - name: Run Project Tests and Generate Report
         run: |
-          mkdir -p test
-          cat << 'EOF' > test/automated_phase3_test.dart
-          import 'package:flutter_test/flutter_test.dart';
-
-          bool canReserveSeats(int availableSeats, int requestedSeats) {
-            if (requestedSeats <= 0) return false;
-            return requestedSeats <= availableSeats;
-          }
-
-          void main() {
-            test('Functional Test - Seat availability validation', () {
-              expect(canReserveSeats(50, 3), isTrue);
-              expect(canReserveSeats(50, 55), isFalse);
-              expect(canReserveSeats(50, 0), isFalse);
-            });
-
-            test('Non-Functional Test - Execution speed / performance', () {
-              final stopwatch = Stopwatch()..start();
-              for (int i = 0; i < 10000; i++) {
-                canReserveSeats(100, 2);
-              }
-              stopwatch.stop();
-              print('10,000 checks completed in: ${stopwatch.elapsedMilliseconds} ms');
-              expect(stopwatch.elapsedMilliseconds, lessThan(1000));
-            });
-          }
-          EOF
-
-          flutter test test/automated_phase3_test.dart --reporter expanded | tee test_report.txt
-          (cd flutter_app && flutter test test/cancel_reservation_test.dart --reporter expanded)
+          set -o pipefail
+          (cd flutter_app && flutter test test/cancel_reservation_test.dart --reporter expanded) 2>&1 | tee test_report.txt
 
       - name: Upload Test Report Artifact
         if: always()
