@@ -1,22 +1,37 @@
+
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../lib/database/db_helper.dart';
 import '../lib/screens/Cancel_screen.dart';
 
 void main() {
-  Widget buildTestWidget() {
-    return const MaterialApp(
-      home: CancelReservationPage(),
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  Widget buildTestWidget({DBHelper? dbHelper}) {
+    return MaterialApp(
+      home: CancelReservationPage(dbHelper: dbHelper),
     );
   }
 
-  group('Functional Tests - CancelReservationPage with DB', () {
+  group('Functional Tests - CancelReservationPage', () {
     testWidgets(
-      'Shows "Enter Reservation ID" when input field is empty',
+      'Shows Enter Reservation ID when input is empty',
       (WidgetTester tester) async {
         await tester.pumpWidget(buildTestWidget());
-        await tester.pump();
 
-        final cancelButton = find.widgetWithText(ElevatedButton, 'Cancel');
+        final cancelButton = find.widgetWithText(
+          ElevatedButton,
+          'Cancel',
+        );
+
         expect(cancelButton, findsOneWidget);
 
         await tester.tap(cancelButton);
@@ -26,81 +41,121 @@ void main() {
       },
     );
 
-   testWidgets(
-      'Handles non-numeric ID input safely without crashing',
+    testWidgets(
+      'Handles non-numeric ID input safely',
       (WidgetTester tester) async {
         await tester.pumpWidget(buildTestWidget());
-        await tester.pump();
 
         final textField = find.byType(TextField);
-        expect(textField, findsOneWidget);
 
         await tester.enterText(textField, 'abc');
+        await tester.tap(
+          find.widgetWithText(ElevatedButton, 'Cancel'),
+        );
         await tester.pump();
 
-        final cancelButton = find.widgetWithText(ElevatedButton, 'Cancel');
-        await tester.tap(cancelButton);
-        await tester.pump();
-
+        expect(find.text('Invalid Reservation ID'), findsOneWidget);
         expect(tester.takeException(), isNull);
-        expect(find.byType(CancelReservationPage), findsOneWidget);
       },
     );
 
     testWidgets(
-      'Updates reservation status to Cancelled in database',
+      'Updates reservation status to Cancelled in SQLite database',
       (WidgetTester tester) async {
-        final Map<String, dynamic> reservationRecord = {
-          'reservationID': 1,
-          'passengerID': 101,
-          'trainID': 1,
-          'seats': 2,
-          'status': 'Confirmed',
-          'bookingDate': '2026-05-10',
-        };
+        final tempDirectory =
+            await Directory.systemTemp.createTemp(
+          'train_reservation_test_',
+        );
 
-        reservationRecord['status'] = 'Cancelled';
-        expect(reservationRecord['status'], equals('Cancelled'));
+        final testDbHelper = DBHelper.forTesting(
+          join(tempDirectory.path, 'test_database.db'),
+        );
 
-        await tester.pumpWidget(buildTestWidget());
-        await tester.pump();
-        expect(find.text('Cancel Reservation'), findsOneWidget);
+        try {
+          // Create and initialize the real SQLite test database.
+          await testDbHelper.database;
+
+          // Confirm that reservation 1 exists before cancellation.
+          final reservationBefore =
+              await testDbHelper.getReservation(1);
+
+          expect(reservationBefore, isNotNull);
+          expect(reservationBefore!['status'], 'Confirmed');
+
+          // Open the actual cancellation page using this test database.
+          await tester.pumpWidget(
+            buildTestWidget(dbHelper: testDbHelper),
+          );
+
+          await tester.enterText(
+            find.byType(TextField),
+            '1',
+          );
+
+          await tester.tap(
+            find.widgetWithText(ElevatedButton, 'Cancel'),
+          );
+
+          await tester.pumpAndSettle();
+
+          // Read the reservation again from SQLite.
+          final reservationAfter =
+              await testDbHelper.getReservation(1);
+
+          expect(reservationAfter, isNotNull);
+          expect(reservationAfter!['status'], 'Cancelled');
+
+          expect(
+            find.text('Reservation Cancelled'),
+            findsOneWidget,
+          );
+        } finally {
+          await (await testDbHelper.database).close();
+          await tempDirectory.delete(recursive: true);
+        }
       },
     );
   });
 
   group('Non-Functional Tests - CancelReservationPage', () {
     testWidgets(
-      'Measures execution speed, stability across repeated runs, and output consistency',
+      'Measures speed, stability, and output consistency',
       (WidgetTester tester) async {
         const int runs = 5;
         final List<bool> runResults = [];
 
         await tester.pumpWidget(buildTestWidget());
-        await tester.pump();
 
         final textField = find.byType(TextField);
-        final cancelButton = find.widgetWithText(ElevatedButton, 'Cancel');
+        final cancelButton = find.widgetWithText(
+          ElevatedButton,
+          'Cancel',
+        );
 
         final stopwatch = Stopwatch()..start();
 
         for (int i = 0; i < runs; i++) {
           await tester.enterText(textField, '');
-          await tester.pump();
-
           await tester.tap(cancelButton);
           await tester.pump();
 
-          final bool messageShown =
+          final messageShown =
               find.text('Enter Reservation ID').evaluate().isNotEmpty;
+
           runResults.add(messageShown);
         }
 
         stopwatch.stop();
 
-        expect(runResults.length, equals(runs));
+        expect(runResults.length, runs);
+        expect(runResults.every((result) => result), isTrue);
         expect(tester.takeException(), isNull);
-        expect(runResults.every((result) => result == true), isTrue);
+
+        print(
+          'Five repeated cancellation validation runs completed in '
+          '${stopwatch.elapsedMilliseconds} ms',
+        );
+
         expect(stopwatch.elapsedMilliseconds, lessThan(5000));
       },
     );
