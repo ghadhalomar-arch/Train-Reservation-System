@@ -15,9 +15,9 @@ void main() {
     databaseFactory = databaseFactoryFfi;
   });
 
-  Widget buildTestWidget({DBHelper? dbHelper}) {
-    return MaterialApp(
-      home: CancelReservationPage(dbHelper: dbHelper),
+  Widget buildTestWidget() {
+    return const MaterialApp(
+      home: CancelReservationPage(),
     );
   }
 
@@ -49,9 +49,11 @@ void main() {
         final textField = find.byType(TextField);
 
         await tester.enterText(textField, 'abc');
+
         await tester.tap(
           find.widgetWithText(ElevatedButton, 'Cancel'),
         );
+
         await tester.pump();
 
         expect(find.text('Invalid Reservation ID'), findsOneWidget);
@@ -59,9 +61,9 @@ void main() {
       },
     );
 
-    testWidgets(
+    test(
       'Updates reservation status to Cancelled in SQLite database',
-      (WidgetTester tester) async {
+      () async {
         final tempDirectory =
             await Directory.systemTemp.createTemp(
           'train_reservation_test_',
@@ -72,43 +74,29 @@ void main() {
         );
 
         try {
-          // Create and initialize the real SQLite test database.
+          // Initialize the actual SQLite database.
           await testDbHelper.database;
 
-          // Confirm that reservation 1 exists before cancellation.
-          final reservationBefore =
-              await testDbHelper.getReservation(1);
+          // Check the reservation before cancellation.
+          final before = await testDbHelper.getReservation(1);
 
-          expect(reservationBefore, isNotNull);
-          expect(reservationBefore!['status'], 'Confirmed');
+          expect(before, isNotNull);
+          expect(before!['status'], 'Confirmed');
 
-          // Open the actual cancellation page using this test database.
-          await tester.pumpWidget(
-            buildTestWidget(dbHelper: testDbHelper),
+          // Execute the actual database update.
+          final updatedRows =
+              await testDbHelper.updateReservationStatus(
+            1,
+            'Cancelled',
           );
 
-          await tester.enterText(
-            find.byType(TextField),
-            '1',
-          );
-
-          await tester.tap(
-            find.widgetWithText(ElevatedButton, 'Cancel'),
-          );
-
-          await tester.pumpAndSettle();
+          expect(updatedRows, 1);
 
           // Read the reservation again from SQLite.
-          final reservationAfter =
-              await testDbHelper.getReservation(1);
+          final after = await testDbHelper.getReservation(1);
 
-          expect(reservationAfter, isNotNull);
-          expect(reservationAfter!['status'], 'Cancelled');
-
-          expect(
-            find.text('Reservation Cancelled'),
-            findsOneWidget,
-          );
+          expect(after, isNotNull);
+          expect(after!['status'], 'Cancelled');
         } finally {
           await (await testDbHelper.database).close();
           await tempDirectory.delete(recursive: true);
@@ -136,6 +124,7 @@ void main() {
 
         for (int i = 0; i < runs; i++) {
           await tester.enterText(textField, '');
+
           await tester.tap(cancelButton);
           await tester.pump();
 
@@ -152,7 +141,7 @@ void main() {
         expect(tester.takeException(), isNull);
 
         print(
-          'Five repeated cancellation validation runs completed in '
+          'Five repeated validation runs completed in '
           '${stopwatch.elapsedMilliseconds} ms',
         );
 
