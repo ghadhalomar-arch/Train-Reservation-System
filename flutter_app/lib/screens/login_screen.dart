@@ -85,7 +85,7 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _socialBox(IconData icon) {
+ Widget _socialBox(FaIconData icon) {
     return Container(
       width: 62.7,
       height: 56,
