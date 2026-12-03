@@ -1,21 +1,36 @@
+
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
 class DBHelper {
-  DBHelper._();
+  DBHelper._() : _testDatabasePath = null;
+
+  // The database used by the actual application.
   static final DBHelper instance = DBHelper._();
 
-  static Database? _database;
+  // A separate database path can be provided for automated tests.
+  DBHelper.forTesting(String databasePath)
+      : _testDatabasePath = databasePath;
+
+  Database? _database;
+  final String? _testDatabasePath;
 
   Future<Database> get database async {
     if (_database != null) return _database!;
+
     _database = await _initDatabase();
     return _database!;
   }
 
   Future<Database> _initDatabase() async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'train_reservation.db');
+    final String path;
+
+    if (_testDatabasePath != null) {
+      path = _testDatabasePath!;
+    } else {
+      final dbPath = await getDatabasesPath();
+      path = join(dbPath, 'train_reservation.db');
+    }
 
     return await openDatabase(
       path,
@@ -125,7 +140,8 @@ class DBHelper {
     );
   }
 
-  Future<Map<String, dynamic>?> login(String username, String password) async {
+  Future<Map<String, dynamic>?> login(
+      String username, String password) async {
     final db = await database;
 
     final result = await db.query(
@@ -141,18 +157,22 @@ class DBHelper {
 
   Future<Map<String, dynamic>?> getReservation(int reservationId) async {
     final db = await database;
+
     final res = await db.query(
       'Reservation',
       where: 'reservationID = ?',
       whereArgs: [reservationId],
       limit: 1,
     );
+
     if (res.isEmpty) return null;
     return res.first;
   }
 
-  Future<int> updateReservationStatus(int reservationId, String status) async {
+  Future<int> updateReservationStatus(
+      int reservationId, String status) async {
     final db = await database;
+
     return await db.update(
       'Reservation',
       {'status': status},
@@ -163,6 +183,7 @@ class DBHelper {
 
   Future<int> updateTrainSeats(int trainId, int seatsToAdd) async {
     final db = await database;
+
     return await db.rawUpdate(
       '''
       UPDATE Train
@@ -185,6 +206,7 @@ class DBHelper {
 
   Future<int> updateTrain(int trainId, Map<String, dynamic> train) async {
     final db = await database;
+
     return await db.update(
       'Train',
       train,
@@ -195,7 +217,12 @@ class DBHelper {
 
   Future<int> deleteTrain(int trainId) async {
     final db = await database;
-    return await db.delete('Train', where: 'trainId = ?', whereArgs: [trainId]);
+
+    return await db.delete(
+      'Train',
+      where: 'trainId = ?',
+      whereArgs: [trainId],
+    );
   }
 
   bool validateCapacity(int capacity) {
@@ -214,6 +241,7 @@ class DBHelper {
     );
 
     int nextId = 1;
+
     if (result.isNotEmpty && result.first['maxId'] != null) {
       nextId = (result.first['maxId'] as int) + 1;
     }
@@ -226,8 +254,11 @@ class DBHelper {
 
   Future<List<Map<String, dynamic>>> getAllReservations() async {
     final db = await database;
+
     final result = await db.query('Reservation');
+
     print('ALL RESERVATIONS: $result');
+
     return result;
   }
 }
